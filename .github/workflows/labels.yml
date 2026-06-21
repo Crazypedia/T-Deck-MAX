@@ -5,7 +5,7 @@ name: Sync labels
 
 on:
   push:
-    branches: [master]
+    branches: [claude/friendly-cori-y1lpmd]
     paths:
       - .github/labels.yml
       - .github/workflows/labels.yml
