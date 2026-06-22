@@ -1,0 +1,69 @@
+/dts-v1/;
+
+#include <tactility/bindings/root.h>
+#include <tactility/bindings/esp32_ble.h>
+#include <tactility/bindings/esp32_gpio.h>
+#include <tactility/bindings/esp32_i2c.h>
+#include <tactility/bindings/esp32_i2s.h>
+#include <tactility/bindings/esp32_spi.h>
+#include <tactility/bindings/esp32_uart.h>
+
+// Pin map source of truth: T-Deck-MAX repo lib/TDeckMaxBoard/src/TDeckMaxBoard.h
+/ {
+	compatible = "root";
+	model = "LilyGO T-Deck-MAX";
+
+	ble0 {
+		compatible = "espressif,esp32-ble";
+	};
+
+	gpio0 {
+		compatible = "espressif,esp32-gpio";
+		gpio-count = <49>;
+	};
+
+	// Single shared I2C bus. Devices: ES8311 0x18, CST328 0x1A, XL9555 0x20,
+	// BHI260AP 0x28, TCA8418 0x34, BQ27220 0x55, DRV2605 0x5A, SY6970 0x6A / BQ25896 0x6B.
+	i2c_internal: i2c0 {
+		compatible = "espressif,esp32-i2c";
+		port = <I2C_NUM_0>;
+		clock-frequency = <100000>;
+		pin-sda = <&gpio0 13 GPIO_FLAG_NONE>;
+		pin-scl = <&gpio0 14 GPIO_FLAG_NONE>;
+	};
+
+	// Shared SPI bus: e-paper (CS 34), SD (CS 48), LoRa SX1262 (CS 3).
+	// SD driver is given the other CS pins so it can park them during transactions.
+	spi0 {
+		compatible = "espressif,esp32-spi";
+		host = <SPI2_HOST>;
+		pin-mosi = <&gpio0 33 GPIO_FLAG_NONE>;
+		pin-miso = <&gpio0 47 GPIO_FLAG_NONE>;
+		pin-sclk = <&gpio0 36 GPIO_FLAG_NONE>;
+	};
+
+	// GPS: u-blox MIA-M10Q. ESP RX=2 (<- GPS TX), ESP TX=16 (-> GPS RX).
+	uart_gps: uart0 {
+		compatible = "espressif,esp32-uart";
+		port = <UART_NUM_1>;
+		pin-tx = <&gpio0 16 GPIO_FLAG_NONE>;
+		pin-rx = <&gpio0 2 GPIO_FLAG_NONE>;
+	};
+
+	// A7682E LTE modem. ESP RX=10, ESP TX=11. (PWRKEY is on XL9555 IO10 - see Init.cpp.)
+	uart_modem: uart1 {
+		compatible = "espressif,esp32-uart";
+		port = <UART_NUM_2>;
+		pin-tx = <&gpio0 11 GPIO_FLAG_NONE>;
+		pin-rx = <&gpio0 10 GPIO_FLAG_NONE>;
+	};
+
+	// ES8311 audio codec (I2S). Amp + A7682E/ES8311 select are on XL9555.
+	i2s0 {
+		compatible = "espressif,esp32-i2s";
+		port = <I2S_NUM_0>;
+		pin-bclk = <&gpio0 39 GPIO_FLAG_NONE>;
+		pin-ws = <&gpio0 18 GPIO_FLAG_NONE>;
+		pin-data-out = <&gpio0 17 GPIO_FLAG_NONE>;
+	};
+};
